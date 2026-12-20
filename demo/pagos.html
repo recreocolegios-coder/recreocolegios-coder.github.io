@@ -4471,5 +4471,113 @@ V('<p class="muted" style="padding:40px 0">Abriendo…</p>');RecreoVault.ready.t
 window.__recreoPagos={listo:function(){return !!window.__recreoPagosListo},readFiles:readFiles,datos:function(){return DB},verFoto:function(h){return verFoto(h)},foto:function(h){return idbGet0(h).then(function(b){return b?RecreoVault.decBlob(b):null})},ponerFoto:function(h,b){return idbPut(h,b)},pagosFinales:function(){return M&&M.PF||null},ocupado:function(){return !!LOTE||COLA.length>0},corte:function(){try{return ultimaFecha()}catch(e){return ''}},deudas:function(){if(!M)return null;var m=mesActual(),N=['Matrícula'].concat(MESC);tablero(M,m);var L=vigentes(M).map(function(a){var me=[];for(var j=0;j<=m+1;j++)if(!a.na[j]&&a.val[j]-a.paid[j]>.01)me.push(N[j]);return {titular_dni:String(a.dni||''),alumno:a.name,grado:a.grado,debe:a.debe,meses:me}});tablero(M,UI.mes==null?m:UI.mes);return L}};
 })();
 </script>
+<script>
+/* Recreo · Tutorial del demo (solo en los HTML de demostración, con datos inventados).
+   Guía paso a paso sobre la app real: carga sola los archivos de ejemplo (no hay que descargar nada),
+   lleva a cada paso de la app y resalta dónde mirar. */
+(function(){
+'use strict';
+var APP='pagos';
+var WA='https://wa.me/51943140847?text='+encodeURIComponent('Hola, vi el demo de Recreo y quiero verlo con los datos de mi colegio.');
+var $=function(s){return document.querySelector(s)};
+function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===null)sessionStorage.removeItem(k);else sessionStorage.setItem(k,v)}catch(e){return null}}
+function irPaso(i){var b=$('#steps button[data-step="'+i+'"]');if(b&&!b.disabled){b.click();return true}return false}
+function cargado(){var b=$('#steps button[data-step="1"]');return !!(b&&!b.disabled)}
+function ocupado(){var P=window.__recreoPagos;return !!(P&&P.ocupado&&P.ocupado())}
+function darArchivo(ruta,nombre,tipo){
+  return fetch(ruta,{cache:'no-store'}).then(function(r){if(!r.ok)throw new Error('No se pudo traer el archivo de ejemplo.');return r.blob()}).then(function(b){
+    var f=new File([b],nombre,{type:tipo}),dt=new DataTransfer();dt.items.add(f);
+    var fi=document.getElementById('fileIn');fi.files=dt.files;fi.dispatchEvent(new Event('change',{bubbles:true}))})}
+function esperar(cond,ms){var t0=Date.now();return new Promise(function(ok,no){(function v(){try{if(cond())return ok()}catch(e){}
+  if(Date.now()-t0>(ms||180000))return no(new Error('Está tardando más de lo normal. Puede seguir igual.'));setTimeout(v,600)})()})}
+
+var PASOS={
+ pagos:[
+  {t:'Bienvenido al demo de Recreo',d:'Es un colegio inventado, I.E.P. Los Álamos. En pocos pasos verá cómo su secretaría ordena todos los pagos sin cambiar cómo trabaja.',sig:'Empezar'},
+  {t:'Los vouchers del WhatsApp',d:'Su equipo exporta el chat del grupo de pagos, con las fotos. Recreo lee cada voucher y lo pone en su alumno y su mes. Probemos con un chat de ejemplo.',foco:'#drop',paso:0,
+   accion:'Cargar el chat de ejemplo',hace:function(){irPaso(0);return darArchivo('ejemplos/chat-pagos-los-alamos.zip','Chat de WhatsApp con Pagos Los Alamos.zip','application/zip')},
+   listo:function(){return !ocupado()},msj:'Leyendo los vouchers… puede tardar un minuto.'},
+  {t:'Y si ya tiene un Excel',d:'Si su colegio ya lleva un Excel de pensiones, Recreo también lo lee tal cual y lo cruza con los vouchers. Cargamos uno de ejemplo.',foco:'#drop',paso:0,
+   accion:'Cargar el Excel de ejemplo',hace:function(){irPaso(0);return darArchivo('ejemplos/pagos-los-alamos-2026.xlsx','LOS_ALAMOS_PAGOS_2026.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')},
+   listo:function(){return cargado()&&!ocupado()},msj:'Leyendo el Excel…'},
+  {t:'Revisar: solo lo que necesita una persona',d:'Aquí aparece únicamente lo dudoso: pagos en efectivo, montos raros o vouchers que no se leyeron bien. Un toque y queda resuelto.',foco:'#view',paso:1},
+  {t:'Cobranza: quién debe',d:'Quién debe, por salón, con el monto y los meses. Desde aquí se copia el mensaje para cada familia.',foco:'#view',paso:2},
+  {t:'Boletas SUNAT',d:'Qué pagos falta declarar, familia por familia. Recreo arma la lista para emitirlas sin errores.',foco:'#view',paso:3},
+  {t:'Lo ve desde cualquier lugar',d:'Todo lo que sube en esta computadora queda guardado en la nube del colegio. La dirección entra con su usuario desde el celular o la tablet y ve lo mismo.'},
+  {t:'¡Así de simple!',d:'Esto es Recreo con datos inventados. Con los de su colegio funciona igual: su equipo sigue con su Excel y su WhatsApp.',fin:true}
+ ],
+ libretas:[
+  {t:'Bienvenido al demo de Recreo',d:'Es un colegio inventado, I.E.P. Los Álamos. Verá cómo pasar del consolidado de notas a las libretas impresas en minutos.',sig:'Empezar'},
+  {t:'El consolidado de notas',d:'Los profesores siguen llenando su Excel de siempre. Recreo lo lee. Cargamos uno de ejemplo por usted.',foco:'#drop',paso:0,
+   accion:'Cargar el consolidado de ejemplo',hace:function(){irPaso(0);var b=document.getElementById('demoBtn');if(b){b.click();return Promise.resolve()}
+     return darArchivo('ejemplos/consolidado-los-alamos.xlsx','Consolidado_notas_Los_Alamos.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')},
+   listo:function(){return cargado()},msj:'Leyendo el consolidado…'},
+  {t:'Corregir: solo lo que está mal',d:'Recreo avisa notas vacías o fuera de escala. Lo demás no hace falta mirarlo.',foco:'#view',paso:1},
+  {t:'Revisar las libretas',d:'Cada libreta con el logo y el formato del colegio, y su conclusión descriptiva. Toque una nota para cambiarla.',foco:'#view',paso:2},
+  {t:'Imprimir',d:'Todas las libretas listas, una por hoja A4. Se imprimen o se guardan en PDF desde el mismo botón.',foco:'#view',paso:3},
+  {t:'¡Así de simple!',d:'Esto es Recreo con datos inventados. Con las notas de su colegio funciona igual.',fin:true}
+ ]
+}[APP]||[];
+
+var css='#rtBox{position:fixed;right:24px;bottom:24px;z-index:2147483000;width:min(400px,calc(100vw - 32px));background:#FFFDF9;color:#141414;border:1px solid #DFD9CC;border-radius:24px;box-shadow:0 24px 60px rgba(20,20,20,.18);font:15.5px/1.5 Figtree,system-ui,sans-serif;overflow:hidden;transform:translateY(16px) scale(.98);opacity:0;transition:transform .35s cubic-bezier(.2,.8,.2,1),opacity .35s ease}'+
+'#rtBox.in{transform:none;opacity:1}#rtBox .rtBar{height:6px;background:#EEE8DA}#rtBox .rtBar i{display:block;height:100%;width:0;background:#6C5CE7;border-radius:0 6px 6px 0;transition:width .5s cubic-bezier(.2,.8,.2,1)}'+
+'#rtBox .rtIn{padding:22px 24px 22px}#rtBox .rtTop{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#rtBox .rtN{font-size:12px;font-weight:700;letter-spacing:.12em;color:#6C5CE7}'+
+'#rtBox .rtX{border:0;background:#F2EEE5;width:34px;height:34px;border-radius:999px;cursor:pointer;font-size:17px;line-height:1;color:#141414}'+
+'#rtBox h3{font:800 23px/1.15 Urbanist,Figtree,sans-serif;margin:0 0 8px;letter-spacing:-.01em}#rtBox p{margin:0;color:#46443F}'+
+'#rtBox .rtC{transition:opacity .25s ease,transform .25s ease}#rtBox .rtC.out{opacity:0;transform:translateX(-10px)}'+
+'#rtBox .rtAcc{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}#rtBox .rtAcc button,#rtBox .rtAcc a{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:14px;padding:13px 20px;min-height:50px;font:700 16px Figtree,sans-serif;cursor:pointer;text-decoration:none;border:0;transition:transform .15s ease,filter .15s ease}'+
+'#rtBox .rtAcc button:hover,#rtBox .rtAcc a:hover{transform:translateY(-1px);filter:brightness(.97)}#rtBox .rtP{background:#F6C445;color:#141414;flex:1}#rtBox .rtS{background:#F2EEE5;color:#141414}#rtBox .rtK{background:#141414;color:#fff;flex:1}'+
+'#rtBox .rtP:disabled{opacity:.6;cursor:default;transform:none}#rtBox .rtMsg{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;color:#46443F;min-height:20px}'+
+'#rtBox .rtSp{width:16px;height:16px;border-radius:999px;border:2.5px solid #DFD9CC;border-top-color:#6C5CE7;animation:rtGiro .8s linear infinite}@keyframes rtGiro{to{transform:rotate(360deg)}}'+
+'#rtBox .rtDots{display:flex;gap:6px;margin-top:16px}#rtBox .rtDots i{width:7px;height:7px;border-radius:999px;background:#DFD9CC;transition:all .3s ease}#rtBox .rtDots i.on{width:22px;background:#6C5CE7}#rtBox .rtDots i.ok{background:#CFDD7F}'+
+'.rt-foco{position:relative;z-index:1;border-radius:18px;box-shadow:0 0 0 4px rgba(108,92,231,.55),0 0 0 12px rgba(108,92,231,.12)!important;transition:box-shadow .4s ease;animation:rtLatido 2.2s ease-in-out infinite}'+
+'@keyframes rtLatido{0%,100%{box-shadow:0 0 0 4px rgba(108,92,231,.55),0 0 0 12px rgba(108,92,231,.12)}50%{box-shadow:0 0 0 4px rgba(108,92,231,.7),0 0 0 18px rgba(108,92,231,.05)}}'+
+'#rtPill{position:fixed;right:24px;bottom:24px;z-index:2147483000;border:0;border-radius:999px;padding:14px 22px;background:#6C5CE7;color:#fff;font:700 15.5px Figtree,sans-serif;box-shadow:0 14px 34px rgba(108,92,231,.35);cursor:pointer;transform:translateY(12px);opacity:0;transition:transform .3s ease,opacity .3s ease}#rtPill.in{transform:none;opacity:1}'+
+'@media(max-width:600px){#rtBox{right:12px;left:12px;bottom:12px;width:auto;border-radius:22px}#rtBox .rtIn{padding:18px 18px 18px}#rtPill{right:14px;bottom:14px}}'+
+'@media(prefers-reduced-motion:reduce){#rtBox,#rtBox .rtC,#rtPill,.rt-foco{transition:none!important;animation:none!important}}';
+
+var i=+(ss('recreo-tutorial-'+APP)||0),box,pill,trabajando=false;
+function foco(sel){var v=document.querySelectorAll('.rt-foco');for(var k=0;k<v.length;k++)v[k].classList.remove('rt-foco');
+  if(!sel)return;var el=$(sel);if(el){el.classList.add('rt-foco');try{el.scrollIntoView({behavior:'smooth',block:'center'})}catch(e){}}}
+function cerrar(){foco(null);if(box){box.classList.remove('in');setTimeout(function(){if(box){box.remove();box=null}},350)}ss('recreo-tutorial-'+APP+'-cerrado','1');mostrarPill()}
+function mostrarPill(){if(pill)return;pill=document.createElement('button');pill.id='rtPill';pill.type='button';pill.textContent='▶ Ver el tutorial';
+  pill.onclick=function(){pill.remove();pill=null;ss('recreo-tutorial-'+APP+'-cerrado',null);if(i>=PASOS.length-1)i=0;abrir()};document.body.appendChild(pill);requestAnimationFrame(function(){pill.classList.add('in')})}
+function abrir(){if(!box){box=document.createElement('div');box.id='rtBox';box.setAttribute('role','dialog');box.setAttribute('aria-label','Tutorial de Recreo');
+  box.innerHTML='<div class="rtBar"><i></i></div><div class="rtIn"><div class="rtTop"><span class="rtN"></span><button class="rtX" type="button" aria-label="Cerrar el tutorial">✕</button></div><div class="rtC"></div></div>';
+  document.body.appendChild(box);box.querySelector('.rtX').onclick=cerrar;requestAnimationFrame(function(){box.classList.add('in')})}pintar(true)}
+function pintar(primera){var P=PASOS[i];if(!P)return;ss('recreo-tutorial-'+APP,String(i));
+  var c=box.querySelector('.rtC');c.classList.add('out');
+  setTimeout(function(){
+    box.querySelector('.rtN').textContent=P.fin?'LISTO':(i===0?'TUTORIAL':'PASO '+i+' DE '+(PASOS.length-2));
+    box.querySelector('.rtBar i').style.width=Math.round(i/(PASOS.length-1)*100)+'%';
+    var h='<h3></h3><p></p><div class="rtAcc">';
+    if(P.fin)h+='<a class="rtK" href="'+WA+'" target="_blank" rel="noopener">Quiero verlo con mi colegio</a><button class="rtS" type="button" data-a="ini">Ir al inicio</button><button class="rtS" type="button" data-a="otra">Repetir</button>';
+    else if(P.accion)h+='<button class="rtP" type="button" data-a="hacer"></button>'+(i>1?'<button class="rtS" type="button" data-a="atras">Atrás</button>':'');
+    else h+='<button class="rtP" type="button" data-a="sig">'+(P.sig||'Siguiente →')+'</button>'+(i>0?'<button class="rtS" type="button" data-a="atras">Atrás</button>':'');
+    h+='</div><div class="rtMsg" aria-live="polite"></div><div class="rtDots">'+PASOS.map(function(_,k){return '<i class="'+(k===i?'on':k<i?'ok':'')+'"></i>'}).join('')+'</div>';
+    c.innerHTML=h;c.querySelector('h3').textContent=P.t;c.querySelector('p').textContent=P.d;
+    var hb=c.querySelector('[data-a="hacer"]');if(hb)hb.textContent=P.accion;
+    c.querySelectorAll('[data-a]').forEach(function(b){b.onclick=function(){accion(b.getAttribute('data-a'),b)}});
+    c.classList.remove('out');
+    if(typeof P.paso==='number')irPaso(P.paso);
+    setTimeout(function(){foco(P.foco)},typeof P.paso==='number'?250:0);
+  },primera?0:220)}
+function accion(a,b){var P=PASOS[i];var msg=box.querySelector('.rtMsg');
+  if(a==='sig'){i=Math.min(i+1,PASOS.length-1);pintar()}
+  else if(a==='atras'){i=Math.max(i-1,0);pintar()}
+  else if(a==='otra'){i=0;pintar()}
+  else if(a==='ini'){var u=ss('recreo-inicio');location.href=u||'../entrar/'}
+  else if(a==='hacer'&&!trabajando){trabajando=true;b.disabled=true;msg.innerHTML='<span class="rtSp"></span><span></span>';msg.lastChild.textContent=P.msj||'Un momento…';
+    Promise.resolve().then(P.hace).then(function(){return new Promise(function(r){setTimeout(r,1200)})}).then(function(){return esperar(P.listo)})
+      .then(function(){trabajando=false;msg.textContent='✓ Listo';setTimeout(function(){i++;pintar()},700)})
+      .catch(function(e){trabajando=false;b.disabled=false;msg.textContent=e.message;var s=document.createElement('button');s.type='button';s.className='rtS';s.textContent='Seguir igual →';s.onclick=function(){i++;pintar()};box.querySelector('.rtAcc').appendChild(s)})}}
+function iniciar(){var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+  if(ss('recreo-tutorial-'+APP+'-cerrado'))mostrarPill();else abrir()}
+/* empieza cuando la app ya está abierta (después de entrar con el usuario) */
+(function esperarApp(){var rv=document.getElementById('rv'),pasos=document.querySelector('#steps button');
+  if(pasos&&!(rv&&rv.open))return setTimeout(iniciar,500);setTimeout(esperarApp,500)})();
+})();
+
+</script>
 </body>
 </html>

@@ -78,6 +78,46 @@ input:focus{border-color:var(--purple);box-shadow:0 0 0 4px rgba(108,92,231,.16)
 .lista button:hover{border-color:var(--purple)}
 footer{margin-top:44px;text-align:center;font-size:14px;color:var(--ink2)}
 footer a{color:inherit}
+/* animaciones suaves */
+@keyframes sube{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+@keyframes aparece{from{opacity:0}to{opacity:1}}
+.vista>*{animation:sube .6s cubic-bezier(.2,.8,.2,1) both}
+.vista>*:nth-child(2){animation-delay:.08s}.vista>*:nth-child(3){animation-delay:.16s}.vista>*:nth-child(4){animation-delay:.24s}
+.apps .app{animation:sube .6s cubic-bezier(.2,.8,.2,1) both}.apps .app:nth-child(2){animation-delay:.1s}
+.checks li{animation:sube .5s cubic-bezier(.2,.8,.2,1) both}.checks li:nth-child(1){animation-delay:.25s}.checks li:nth-child(2){animation-delay:.35s}.checks li:nth-child(3){animation-delay:.45s}
+header{animation:aparece .5s ease both}
+.app:active{transform:translateY(-1px) scale(.99)}
+.abrir{transition:transform .2s ease,gap .2s ease}.app:hover .abrir{gap:14px}
+.btn{transition:filter .15s ease,transform .15s ease}.btn:active{transform:scale(.99)}
+.giro{width:18px;height:18px;border-radius:999px;border:2.5px solid rgba(20,20,20,.25);border-top-color:#141414;animation:gira .8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+/* adicionales */
+.mas2{margin-top:20px;border-radius:28px;background:var(--card);border:1px solid var(--line);overflow:hidden;animation:sube .6s .2s cubic-bezier(.2,.8,.2,1) both}
+.mas2>button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:26px 30px;cursor:pointer;min-height:84px}
+.mas2>button:focus-visible{outline:3px solid var(--purple);outline-offset:-3px;border-radius:28px}
+.mas2 .tit{display:flex;align-items:center;gap:16px}
+.mas2 .mini{display:flex}.mas2 .mini i{width:14px;height:14px;border-radius:999px;margin-left:-4px;border:2px solid var(--card)}
+.mas2 .mini i:nth-child(1){background:var(--purple);margin-left:0}.mas2 .mini i:nth-child(2){background:var(--yellow)}.mas2 .mini i:nth-child(3){background:var(--lime)}
+.mas2 h2{margin:0;font-size:23px}.mas2 .tit span.s{display:block;color:var(--ink2);font-size:15px;margin-top:2px}
+.mas2 .flecha{flex:none;width:46px;height:46px;border-radius:999px;background:var(--paper);display:grid;place-items:center;transition:transform .4s cubic-bezier(.2,.8,.2,1),background .2s ease}
+.mas2>button:hover .flecha{background:#e9e3d6}
+.mas2.open .flecha{transform:rotate(180deg)}
+.panel{display:grid;grid-template-rows:0fr;transition:grid-template-rows .5s cubic-bezier(.2,.8,.2,1)}
+.mas2.open .panel{grid-template-rows:1fr}
+.panel>div{overflow:hidden}
+.extras2{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:0 30px 30px}
+.ex{position:relative;border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:10px;background:var(--paper);opacity:0;transform:translateY(14px);transition:opacity .45s ease,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .2s ease}
+.mas2.open .ex{opacity:1;transform:none}.mas2.open .ex:nth-child(2){transition-delay:.07s}.mas2.open .ex:nth-child(3){transition-delay:.14s}
+.ex:hover{box-shadow:0 12px 28px rgba(20,20,20,.08)}
+.ex .ic{width:52px;height:52px;border-radius:16px;display:grid;place-items:center}
+.ex .ic svg{width:26px;height:26px}
+.ex:nth-child(1) .ic{background:var(--purple)}.ex:nth-child(2) .ic{background:var(--yellow)}.ex:nth-child(3) .ic{background:var(--lime)}
+.ex b{font:800 20px/1.2 var(--H);margin-top:4px}
+.ex p{margin:0;font-size:15px;color:var(--ink2);flex:1}
+.ex a{align-self:flex-start;margin-top:6px;display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:700;font-size:15px;color:var(--ink);background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 16px;min-height:44px;transition:border-color .2s ease,gap .2s ease}
+.ex a:hover{border-color:var(--ink);gap:12px}
+@media(max-width:820px){.extras2{grid-template-columns:1fr;padding:0 20px 22px}.mas2>button{padding:22px 22px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 @media(max-width:820px){.entrar{grid-template-columns:1fr;gap:28px}.apps{grid-template-columns:1fr}.app{min-height:240px}.extras{grid-template-columns:1fr}header{margin-bottom:28px}}
 @media(max-width:480px){.wrap{padding:20px 16px 36px}.card{padding:24px}.app{padding:26px}.logo{font-size:26px}.chip{padding:9px 14px;font-size:14px}}
@@ -95,7 +135,7 @@ footer a{color:inherit}
 
 <main>
   <!-- Entrar -->
-  <section id="vEntrar" class="entrar">
+  <section id="vEntrar" class="entrar vista">
     <div>
       <h1>Su colegio, <em>en orden</em>.</h1>
       <p class="sub">Pagos y libretas en un solo lugar. Su equipo sigue trabajando con su Excel y sus chats de WhatsApp.</p>
@@ -107,7 +147,6 @@ footer a{color:inherit}
     </div>
     <div class="card">
       <h2>Entre a su colegio</h2>
-      <p style="margin:0;color:var(--ink2)">Con el correo y la contraseña de Recreo.</p>
       <form id="f" autocomplete="on" novalidate>
         <label for="u">Correo</label><input id="u" type="email" autocomplete="username" required>
         <label for="p">Contraseña</label><input id="p" type="password" autocomplete="current-password" required>
@@ -119,13 +158,13 @@ footer a{color:inherit}
   </section>
 
   <!-- Elegir colegio -->
-  <section id="vElegir" hidden>
+  <section id="vElegir" class="vista" hidden>
     <h1>¿A qué colegio <em>entra</em>?</h1>
     <div class="lista" id="lista"></div>
   </section>
 
   <!-- Apps -->
-  <section id="vApps" hidden>
+  <section id="vApps" class="vista" hidden>
     <div class="hola">
       <div>
         <h1 id="cNom"></h1>
@@ -145,14 +184,17 @@ footer a{color:inherit}
       </a>
     </div>
 
-    <details class="mas">
-      <summary><div><h2>Adicionales</h2><span>Más cosas que Recreo puede hacer por su colegio</span></div><span class="flecha" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></summary>
-      <div class="extras">
-        <div class="extra"><span class="pill">PARA PADRES</span><b>Asistente de WhatsApp</b><p>El padre escribe "hola" y recibe su estado de cuenta. Recordatorio mensual con botón "Ya pagué".</p><a href="https://wa.me/51943140847?text=Hola%2C%20quiero%20el%20asistente%20de%20WhatsApp%20de%20Recreo" target="_blank" rel="noopener">Consultar</a></div>
-        <div class="extra"><span class="pill">SUNAT</span><b>Boletas emitidas por nosotros</b><p>Cada mes emitimos las boletas que faltan y le enviamos el reporte.</p><a href="https://wa.me/51943140847?text=Hola%2C%20quiero%20que%20Recreo%20emita%20nuestras%20boletas" target="_blank" rel="noopener">Consultar</a></div>
-        <div class="extra"><span class="pill">24/7</span><b>Soporte por WhatsApp</b><p>¿Una duda o algo no cuadra? Escríbanos a cualquier hora.</p><a href="https://wa.me/51943140847?text=Hola%2C%20necesito%20ayuda%20con%20Recreo" target="_blank" rel="noopener">Escribir ahora</a></div>
-      </div>
-    </details>
+    <div class="mas2" id="mas">
+      <button type="button" id="masBtn" aria-expanded="false" aria-controls="masPanel">
+        <span class="tit"><span class="mini" aria-hidden="true"><i></i><i></i><i></i></span><span><h2>Adicionales</h2><span class="s">Más cosas que Recreo puede hacer por su colegio</span></span></span>
+        <span class="flecha" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span>
+      </button>
+      <div class="panel" id="masPanel"><div><div class="extras2">
+        <div class="ex"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.6-5.2A8.5 8.5 0 1 1 21 12z"/><path d="M8.5 11h7M8.5 14.5h4"/></svg></span><b>Asistente de WhatsApp</b><p>El padre escribe "hola" y recibe su estado de cuenta. Recordatorio mensual con botón "Ya pagué".</p><a href="https://wa.me/51943140847?text=Hola%2C%20quiero%20el%20asistente%20de%20WhatsApp%20de%20Recreo" target="_blank" rel="noopener">Consultar <span aria-hidden="true">→</span></a></div>
+        <div class="ex"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2.5h9l4 4V21.5H6z"/><path d="M14.5 2.5V7H19M9 12h7M9 15.5h7M9 19h4"/></svg></span><b>Boletas SUNAT por nosotros</b><p>Cada mes emitimos las boletas que faltan y le enviamos el reporte. Usted no entra al portal.</p><a href="https://wa.me/51943140847?text=Hola%2C%20quiero%20que%20Recreo%20emita%20nuestras%20boletas" target="_blank" rel="noopener">Consultar <span aria-hidden="true">→</span></a></div>
+        <div class="ex"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><b>Soporte 24/7</b><p>¿Una duda o algo no cuadra? Escríbanos por WhatsApp a cualquier hora.</p><a href="https://wa.me/51943140847?text=Hola%2C%20necesito%20ayuda%20con%20Recreo" target="_blank" rel="noopener">Escribir ahora <span aria-hidden="true">→</span></a></div>
+      </div></div></div>
+    </div>
   </section>
 </main>
 
@@ -187,7 +229,7 @@ function mostrar(){var st=estado();if(!st||!st.colegios||!st.colegios.length)ret
   var c=st.colegios.filter(function(x){return x.carpeta===st.actual})[0]||(st.colegios.length===1?st.colegios[0]:null);c?apps(c):elegir()}
 $('f').addEventListener('submit',function(ev){ev.preventDefault();var u=$('u').value.trim(),p=$('p').value;$('e').textContent='';
   if(!u||!p){$('e').textContent='Escriba su correo y su contraseña.';return}
-  $('ok').disabled=true;$('ok').textContent='Un momento…';
+  $('ok').disabled=true;$('ok').innerHTML='<span class="giro" aria-hidden="true"></span>Entrando…';
   api('/auth/v1/token?grant_type=password',{email:u,password:p}).then(function(j){
     return api('/rest/v1/rpc/mis_colegios',{},j.access_token).then(function(L){
       L=(L||[]).filter(function(c){return c.carpeta&&c.activo!==false});
@@ -200,6 +242,7 @@ $('f').addEventListener('submit',function(ev){ev.preventDefault();var u=$('u').v
 document.querySelectorAll('[data-salir]').forEach(function(b){b.onclick=function(){clave=null;
   try{Object.keys(sessionStorage).forEach(function(k){if(/^recreo-/.test(k))sessionStorage.removeItem(k)})}catch(e){}ver('vEntrar');$('u').focus()}});
 $('otro').onclick=elegir;
+$('masBtn').onclick=function(){var o=$('mas').classList.toggle('open');this.setAttribute('aria-expanded',o?'true':'false')};
 mostrar();
 })();
 </script>
