@@ -3172,7 +3172,7 @@ var KEY='recreo-nube'+(ID.clave?'-'+ID.clave:''), COLOR='#141414', MORADO='#6C5C
 var ses=null, estado={subiendo:false,ultimo:null,error:null,n:null}, dlg=null, timer=null;
 function $(id){return document.getElementById(id)}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function guardar(){RecreoVault.setItem(KEY,JSON.stringify(ses))}
+function guardar(){return RecreoVault.setItem(KEY,JSON.stringify(ses))}
 function clave(s){return String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/[^A-Z0-9 ]+/g,' ').replace(/\s+/g,' ').trim()}
 function fechaOk(s){s=String(s||'').slice(0,10);return /^\d{4}-\d\d-\d\d$/.test(s)?s:null}
 function num(v){var n=Number(v);return isFinite(n)?Math.round(n*100)/100:0}
@@ -3194,8 +3194,19 @@ function cambiarClave(vieja){for(;;){var a=window.prompt('Bienvenido. Su contras
     return pedir('/auth/v1/user',{m:'PUT',b:{password:a,data:{clave_temporal:false}}}).then(function(){return ses})}}
 function sesion(j){ses={correo:(j.user&&j.user.email)||(ses&&ses.correo),access:j.access_token,refresh:j.refresh_token,vence:Date.now()+(j.expires_in||3600)*1000,
   colegio:ses&&ses.colegio,hashes:(ses&&ses.hashes)||{},ver:(ses&&ses.ver)||{}};return ses}
+/* Pagos, Libretas y otras pestañas del mismo navegador comparten la sesión de la nube. Supabase cambia la llave
+   de renovación cada vez que se usa y, si ve una llave vieja otra vez, cierra la sesión en todas partes.
+   Por eso se renueva de a uno (navigator.locks) y antes se lee la llave más nueva que dejó otra pestaña. */
+function leerGuardada(){var raw=null;try{raw=localStorage.getItem(KEY)}catch(e){}
+  if(!raw||!RecreoVault.decStr)return Promise.resolve(null);
+  return RecreoVault.decStr(raw).then(function(p){try{return JSON.parse(p)}catch(e){return null}},function(){return null})}
 function renovar(){if(!ses||!ses.refresh)return Promise.reject(new Error('Sesión cerrada'));
-  return pedir('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:ses.refresh},token:false}).then(function(j){sesion(j);guardar()})}
+  var hacer=function(){return leerGuardada().then(function(g){
+    if(g&&g.refresh&&g.refresh!==ses.refresh){ses.refresh=g.refresh;
+      if(g.access&&g.vence>Date.now()+60000){ses.access=g.access;ses.vence=g.vence;return}}
+    return pedir('/auth/v1/token?grant_type=refresh_token',{m:'POST',b:{refresh_token:ses.refresh},token:false}).then(function(j){sesion(j);return guardar()})})
+  .catch(function(e){if(/refresh token|invalid grant/i.test(e.message||''))throw new Error('La sesión de la nube se cerró. Toque "Cerrar sesión" y vuelva a entrar con su usuario.');throw e})};
+  return (navigator.locks&&navigator.locks.request)?navigator.locks.request('recreo-renovar-'+KEY,hacer):hacer()}
 function conSesion(fn){var p=ses&&ses.vence>Date.now()+60000?Promise.resolve():renovar();
   return p.then(fn).catch(function(e){if(e.status===401)return renovar().then(fn);throw e})}
 function elegirColegio(){return pedir('/rest/v1/rpc/mis_colegios',{m:'POST',b:{}}).then(function(L){L=L||[];
@@ -3391,7 +3402,7 @@ function contenido(){var h='<div class="in">';
         $('rnE').textContent=/invalid|credenciales|400/i.test(e.message)?'El correo o la contraseña no son correctos.':e.message})};
     $('rnOk').onclick=go;$('rnP').onkeydown=function(e){if(e.key==='Enter')go()}}
   if($('rnG'))$('rnG').onclick=function(){subir(true)};
-  if($('rnS'))$('rnS').onclick=function(){var r=ses&&ses.refresh;if(r)pedir('/auth/v1/logout',{m:'POST'}).catch(function(){});ses={correo:ses.correo};guardar();clearInterval(timer);pintar()}}
+  if($('rnS'))$('rnS').onclick=function(){var r=ses&&ses.refresh;if(r)pedir('/auth/v1/logout?scope=local',{m:'POST'}).catch(function(){});ses={correo:ses.correo};guardar();clearInterval(timer);pintar()}}
 function programar(){clearInterval(timer);if(ses&&ses.colegio)timer=setInterval(function(){subir(false)},CADA)}
 
 RecreoVault.ready.then(function(){try{var c=JSON.parse(RecreoVault.getItem(KEY)||'null');if(c)ses=c}catch(e){}
