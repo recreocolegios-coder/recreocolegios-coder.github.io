@@ -667,6 +667,17 @@ function rnd(n){return crypto.getRandomValues(new Uint8Array(n))}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
 function lsSet(k,v){localStorage.setItem(k,v)}
+/* ---------- entrada desde el inicio de Recreo (un solo link) ----------
+   El inicio deja un pase de un solo uso en sessionStorage (correo y contraseña, vence en 2 minutos) y la app
+   entra sola. Ya dentro, la llave de datos queda solo en esta pestaña (sessionStorage) para pasar de Pagos a
+   Libretas sin escribir la contraseña otra vez. Se borra al bloquear, al cerrar la pestaña o al salir. */
+var SES='recreo-llave-'+META;
+function ssGet(k){try{return sessionStorage.getItem(k)}catch(e){return null}}
+function ssDel(k){try{sessionStorage.removeItem(k)}catch(e){}}
+function tomarPase(){var r=ssGet('recreo-pase');ssDel('recreo-pase');try{var o=JSON.parse(r||'null');return o&&o.u&&o.p&&Date.now()-(o.t||0)<120000?o:null}catch(e){return null}}
+function guardarLlave(){if(!DEK||!meta)return;S.exportKey('raw',DEK).then(function(r){try{sessionStorage.setItem(SES,JSON.stringify({id:meta.id,k:b64(r)}))}catch(e){}}).catch(function(){})}
+function llaveDeSesion(){try{var o=JSON.parse(ssGet(SES)||'null');if(!o||!meta||o.id!==meta.id)return null;
+  return S.importKey('raw',ub64(o.k),{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}catch(e){return null}}
 function readMeta(){try{var m=JSON.parse(lsGet(META)||'null');return m&&m.v===1&&m.pw&&m.rec?m:null}catch(e){return null}}
 function writeMeta(m){lsSet(META,JSON.stringify(m))}
 function genRec(){var u=rnd(24),s='';for(var i=0;i<24;i++)s+=ABC[u[i]&31];return s.match(/.{4}/g).join('-')}
@@ -846,7 +857,7 @@ function unlockScreen(){screen((meta.nube?'<h2>Escriba su contraseña de Recreo<
   (meta.maestra?'<div class="rv-row" style="margin-top:6px"><button type="button" class="rv-link" id="rvM" style="font-size:12.5px;color:#46443F">Soporte: entrar con la llave maestra</button></div>':''),true);
   if($('rvM'))$('rvM').onclick=masterScreen;
   var go=function(){var p=$('rvP').value;if(!p)return;var w=waitUntil-Date.now();if(w>0){err('Demasiados intentos. Espere '+Math.ceil(w/1000)+' segundos.');return}busy(true);
-    unwrap(meta.pw,p).then(function(k){fails=0;if(DEK){locked=false;hide();last=Date.now()}else{DEK=k;open()}},function(){busy(false);fails++;
+    unwrap(meta.pw,p).then(function(k){fails=0;if(DEK){locked=false;hide();last=Date.now();guardarLlave()}else{DEK=k;open()}},function(){busy(false);fails++;
       if(fails>=5){waitUntil=Date.now()+30000*Math.pow(2,fails-5);err('Contraseña incorrecta. Espere '+Math.round((waitUntil-Date.now())/1000)+' segundos antes de intentar de nuevo.')}
       else err(meta.nube?'Contraseña incorrecta. Si la cambió en otra computadora, toque "Olvidé la contraseña".':'Contraseña incorrecta.');$('rvP').select()})};
   $('rvOk').onclick=go;enter('rvP',go);$('rvF').onclick=meta.nube?function(){nubeScreen(true)}:recoverScreen}
@@ -874,9 +885,9 @@ function ensureMaster(){var m=APP.maestra;if(!m||!m.jwk||(meta.maestra&&meta.mae
 
 /* ya dentro: cambiar contraseña, nueva clave, bloquear */
 function menuScreen(){screen('<h2>Seguridad</h2><p>Los datos de esta computadora y las copias que descargue están cifrados. La app se bloquea sola después de 10 minutos sin uso.</p>'+
-  '<div class="rv-row" style="justify-content:flex-start;flex-direction:column;align-items:stretch"><button type="button" id="rvL">Bloquear ahora</button><button type="button" class="rv-sec" id="rvPw">Cambiar la contraseña</button><button type="button" class="rv-sec" id="rvRc">Crear una clave de recuperación nueva</button>'+(APP.licPub?'<button type="button" class="rv-sec" id="rvLi">Licencia</button>':'')+'</div>'+
+  '<div class="rv-row" style="justify-content:flex-start;flex-direction:column;align-items:stretch">'+(ssGet('recreo-inicio')?'<button type="button" id="rvIn">Ir al inicio (Pagos o Libretas)</button>':'')+'<button type="button" class="rv-sec" id="rvL">Bloquear ahora</button><button type="button" class="rv-sec" id="rvPw">Cambiar la contraseña</button><button type="button" class="rv-sec" id="rvRc">Crear una clave de recuperación nueva</button>'+(APP.licPub?'<button type="button" class="rv-sec" id="rvLi">Licencia</button>':'')+'</div>'+
   '<div class="rv-row"><button type="button" class="rv-link" id="rvX">Cerrar</button></div>');
-  $('rvL').onclick=lock;$('rvX').onclick=hide;$('rvPw').onclick=changeScreen;$('rvRc').onclick=newRecScreen;if($('rvLi'))$('rvLi').onclick=function(){licScreen(LE.tipo==='bloqueo'&&!SOLO)}}
+  $('rvL').onclick=lock;$('rvX').onclick=hide;if($('rvIn'))$('rvIn').onclick=function(){location.href=ssGet('recreo-inicio')};$('rvPw').onclick=changeScreen;$('rvRc').onclick=newRecScreen;if($('rvLi'))$('rvLi').onclick=function(){licScreen(LE.tipo==='bloqueo'&&!SOLO)}}
 function changeScreen(){screen('<h2>Cambiar la contraseña</h2><label>Contraseña actual<input id="rvP" type="password" autocomplete="current-password"></label>'+pwFields('Contraseña nueva','Repita la contraseña nueva')+
   '<p class="rv-err" id="rvE"></p><div class="rv-row"><button type="button" class="rv-sec" id="rvX">Cancelar</button><button type="button" id="rvOk">Cambiar</button></div>');
   var go=function(){var p=checkNew();if(!p)return;if(meta.nube&&p.length<10){err('Use al menos 10 caracteres.');return}busy(true);unwrap(meta.pw,$('rvP').value).then(function(){return wrap(DEK,p,ITER)}).then(function(w){
@@ -892,7 +903,7 @@ function newRecScreen(){screen('<h2>Clave de recuperación nueva</h2><p>La clave
 function fatal(){screen('<h2>No se pudieron leer los datos</h2><p>Los datos guardados en esta computadora están cifrados con otra llave. Para no dañarlos, la app se detuvo.</p>'+
   '<p>Si tiene una copia de respaldo, puede recuperarlos desde ella. Consulte el archivo README de la carpeta sistema-recreo.</p>',true);
   locked=true;return new Promise(function(){})}
-function lock(){if(!DEK)return;locked=true;unlockScreen()}
+function lock(){if(!DEK)return;locked=true;ssDel(SES);unlockScreen()}
 function toastV(m){var t=$('rvT');if(!t){t=document.createElement('div');t.id='rvT';document.body.appendChild(t)}t.textContent=m;t.style.opacity='1';
   clearTimeout(toastV.t);toastV.t=setTimeout(function(){t.style.opacity='0'},5000)}
 
@@ -970,7 +981,7 @@ function licScreen(bloq){var info=LE.tipo==='libre'?'Esta versión no usa licenc
 
 var started=false;
 function open(){ensureMaster().then(loadLs).then(estadoLic).then(function(){if(LE.tipo==='bloqueo')licScreen(true);else entrar()})}
-function entrar(){if(started)return;started=true;locked=false;hide();last=Date.now();if(meta&&meta.servicio)servicio(meta.servicio);marca();
+function entrar(){if(started)return;started=true;locked=false;hide();last=Date.now();guardarLlave();if(meta&&meta.servicio)servicio(meta.servicio);marca();
   var b=document.createElement('button');b.id='rvBtn';b.type='button';b.textContent='🔒 Seguridad';b.title='Bloquear o cambiar la contraseña';b.onclick=menuScreen;document.body.appendChild(b);
   ['mousemove','mousedown','keydown','touchstart','wheel','scroll'].forEach(function(ev){window.addEventListener(ev,function(){last=Date.now()},{passive:true,capture:true})});
   setInterval(function(){if(!locked&&Date.now()-last>INACT)lock()},15000);
@@ -982,7 +993,16 @@ var V=window.RecreoVault={servicio:function(s){servicio(s,true)},nubeInicial:nul
   makeBackup:makeBackup,readBackup:readBackup,lock:lock,legacy:false,soloLectura:false,licencia:function(){return LE},get pending(){return pending}};
 
 function start(){if(!S){screen('<h2>Este navegador no puede proteger los datos</h2><p>Abra el archivo con Google Chrome, Microsoft Edge o Firefox actualizados.</p>',true);return}
-  meta=readMeta();if(meta)unlockScreen();else setupScreen()}
+  meta=readMeta();var pase=tomarPase(),ll=meta&&llaveDeSesion();
+  if(ll)return ll.then(function(k){DEK=k;open()},function(){unlockScreen()});
+  if(pase&&NUBE){
+    if(meta&&meta.nube)return unwrap(meta.pw,pase.p).then(function(k){DEK=k;open()},function(){unlockScreen()});
+    if(!meta){screen('<h2>Entrando…</h2><p>Un momento: estamos trayendo los datos de su colegio.</p>',true);
+      return authNube('/auth/v1/token?grant_type=password',{email:pase.u,password:pase.p}).then(function(j){
+        var temporal=j.user&&j.user.user_metadata&&j.user.user_metadata.clave_temporal;
+        return (temporal?nuevaClaveNube(j,pase.p):Promise.resolve({j:j,p:pase.p}))}).then(function(r){return crearConNube(r.j,r.p)})
+        .catch(function(e){nubeScreen(false);err(/invalid|credentials|400/i.test(e.message)?'Vuelva a escribir su correo y contraseña.':e.message)})}}
+  if(meta)unlockScreen();else setupScreen()}
 if(document.body)start();else document.addEventListener('DOMContentLoaded',start);
 })();
 
@@ -1029,7 +1049,10 @@ function conSesion(fn){var p=ses&&ses.vence>Date.now()+60000?Promise.resolve():r
   return p.then(fn).catch(function(e){if(e.status===401)return renovar().then(fn);throw e})}
 function elegirColegio(){return pedir('/rest/v1/rpc/mis_colegios',{m:'POST',b:{}}).then(function(L){L=L||[];
   if(!L.length)throw new Error('Su usuario todavía no está asignado a un colegio. Pídaselo a su proveedor.');
-  var nom=clave((ID.colegio&&ID.colegio.nombre)||''),c=L.filter(function(x){return nom&&clave(x.nombre).indexOf(nom)>=0})[0]||L[0];
+  var nom=clave((ID.colegio&&ID.colegio.nombre)||''),c=L.filter(function(x){return nom&&clave(x.nombre).indexOf(nom)>=0})[0]||(nom?null:L[0]);
+  /* nunca conectar la app de un colegio con los datos de otro */
+  if(!c)throw new Error('Su usuario no tiene acceso a '+((ID.colegio&&ID.colegio.nombre)||'este colegio')+'. Entre con el usuario de ese colegio.');
+  
   ses.colegio={id:c.id,nombre:c.nombre,rol:c.rol};guardar();if(RecreoVault.servicio)RecreoVault.servicio({activo:c.activo!==false,vence:c.vence||null})})}
 /* al abrir, se revisa si el servicio sigue vigente (lo pone el proveedor en la nube) */
 function refrescarServicio(){if(!ses||!ses.colegio)return Promise.resolve();return conSesion(function(){return pedir('/rest/v1/rpc/mis_colegios',{m:'POST',b:{}})}).then(function(L){
