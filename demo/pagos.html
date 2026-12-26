@@ -2307,6 +2307,7 @@ function matchName(name,list){var k=nrm(name);for(var i=0;i<list.length;i++)if(l
     if(t.slice(0,2).every(function(x){return a.tk.indexOf(x)>=0})&&inter>=Math.min(3,t.length))sc+=.3;if(sc>bs){bs=sc;best=a}});
   return bs>=.75?{a:best,exact:false}:null}
 function concepto(c){var s=nrm(c);if(!s)return 'cuota';if(s.indexOf('ANULAD')>=0)return 'anulado';if(s.indexOf('DEUDA')>=0||/\b20(1|2[0-5])\b/.test(s)&&s.indexOf('2026')<0&&s.indexOf('PAGO DE 20')>=0)return 'deuda';
+  if(/MATRIC|PENSION|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|SETIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE/.test(s)&&/\b20(2[7-9]|[3-9]\d)\b/.test(s))return 'otro';
   if(/MATRIC|PENSION|ANO COMPLETO|ANUAL|MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|SETIEMBRE|OCTUBRE|NOVIEMBRE|DICIEMBRE/.test(s))return 'cuota';return 'otro'}
 function gradoCorto(g){var s=String(g||'').replace(/\s+/g,' ').trim(),m=s.match(/(\d)\s*(?:er|ro|do|to|°|º)?\s*(?:Grado\s*)?(?:de\s*)?(Primaria|Secundaria)/i);
   if(m){var n=+m[1],sec=/secundaria/i.test(m[2]),suf=n===1||n===3?(sec?'ro':'er'):n===2?'do':'to';return n+suf+' '+(sec?'Secundaria':'Primaria')}
@@ -2487,7 +2488,7 @@ var WA_STOPS={};WA_STOP.forEach(function(w){WA_STOPS[w]=1});
 function capInfo(cap){var s=nrm(cap),t=s.split(' ').filter(function(w){return w.length>1&&!WA_STOPS[w]&&!/^\d+$/.test(w)});
   var montos=[];String(cap).replace(/(?:S\/\.?\s*)(\d{2,5}(?:[.,]\d{1,2})?)|(\d{2,5}(?:[.,]\d{2})?)\s*(?:soles|sol|nuevos soles)\b|\b(\d{2,4}[.,]\d{2})\b/gi,function(_,a,b,c){var v=num(a||b||c);if(v>=10&&v<=6000)montos.push(v)});
   var meses=[];s.split(' ').forEach(function(w){if(WA_MES[w]&&w.length>=3&&meses.indexOf(WA_MES[w])<0)meses.push(WA_MES[w])});
-  return {multi:/\sY\s|\+|,|HERMAN|\bHN[OA]\b|\bE\s|AMBOS|AMBAS|LOS DOS|LAS DOS/.test(' '+s+' ')||/[,+&\/]/.test(cap),toks:t,montos:montos,meses:meses,deuda:/DEUDA|ADEUDA|ANO PASADO|2025|2024/.test(s)&&!/2026/.test(s),matricula:/MATRICULA/.test(s),hermano:/HERMAN|\bHN[OA]S?\b|PRIM[OA]S?\b|\bHIJ[OA]S\b|AMBOS|AMBAS|LOS DOS|LAS DOS/.test(s)}}
+  return {multi:/\sY\s|\+|,|HERMAN|\bHN[OA]\b|\bE\s|AMBOS|AMBAS|LOS DOS|LAS DOS/.test(' '+s+' ')||/[,+&\/]/.test(cap),toks:t,montos:montos,meses:meses,deuda:/DEUDA|ADEUDA|ANO PASADO|2025|2024/.test(s)&&!/2026/.test(s),matricula:/MATRICULA/.test(s),sig:/MATRICULA/.test(s)&&/\b20(2[7-9]|[3-9]\d)\b|PROXIMO ANO|SIGUIENTE ANO|OTRO ANO|ANO QUE VIENE/.test(s),hermano:/HERMAN|\bHN[OA]S?\b|PRIM[OA]S?\b|\bHIJ[OA]S\b|AMBOS|AMBAS|LOS DOS|LAS DOS/.test(s)}}
 function sim(a,b){if(a===b)return 1;var la=a.length,lb=b.length;if(Math.abs(la-lb)>3)return 0;var d=[],i,j;for(i=0;i<=la;i++){d[i]=[i]}for(j=1;j<=lb;j++)d[0][j]=j;
   for(i=1;i<=la;i++)for(j=1;j<=lb;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return 1-d[la][lb]/Math.max(la,lb)}
 /* alumnos nombrados en el texto. AL: [{k,name,grado,tk}] */
@@ -3665,7 +3666,7 @@ function ALUMNOS(){return ((PCFG.alumnos&&PCFG.alumnos.length?PCFG.alumnos:DB&&D
 function waAlumnos(){return ALUMNOS().map(function(x){return {k:nrm(x.n),name:x.n,grado:x.g,tk:nrm(x.n).split(' ').filter(function(t){return t.length>1})}})}
 var WAAL=null,PAR={};
 function hermanosDe(k){var a=ALUMNOS().filter(function(x){return nrm(x.n)===k})[0];if(!a||!a.dni)return [];return ALUMNOS().filter(function(x){return x.dni===a.dni&&nrm(x.n)!==k}).map(function(x){return nrm(x.n)})}
-function composeWA(){var nk=ALUMNOS().length;if(!WAAL||WAAL.length!==nk){WAAL=waAlumnos();MEMO={}}var VO=Object.keys(DB.vo).map(function(k){return DB.vo[k]}).filter(function(o){o.efec=false;if(o.sinfoto)return true;if(!o.v||o.v.tabla)return false;if(!o.v.lento)o.efec=!o.v.banco&&!o.v.op&&esEfectivo(o);return true});
+function composeWA(){var nk=ALUMNOS().length;if(!WAAL||WAAL.length!==nk){WAAL=waAlumnos();MEMO={}}var VO=Object.keys(DB.vo).map(function(k){return DB.vo[k]}).filter(function(o){o.efec=false;if(o.sinfoto)return true;if(!o.v||o.v.tabla)return false;if(!o.v.op&&!o.v.lento){var mop=/OPERACI[OÓ]N\s*(?:N[°ºO.]*\s*)?[,:.]?\s*(\d{6,14})/i.exec(o.v.txt||'');if(mop)o.v.op=mop[1]}if(!o.v.lento)o.efec=!o.v.banco&&!o.v.op&&esEfectivo(o);return true});
   /* salón de cada docente, deducido de los alumnos que nombra */
   var votes={};VO.forEach(function(o){var n=nombradosM(o.cap2||o.cap||'',null);if(n.length===1){var w=votes[o.who]=votes[o.who]||{};w[n[0].grado]=(w[n[0].grado]||0)+1}});
   var SG={};Object.keys(votes).forEach(function(w){var c=votes[w],tot=0,b='',bn=0;Object.keys(c).forEach(function(g){tot+=c[g];if(c[g]>bn){bn=c[g];b=g}});if(bn>=3&&bn/tot>=.6)SG[w]=b});
@@ -3677,12 +3678,13 @@ function composeWA(){var nk=ALUMNOS().length;if(!WAAL||WAAL.length!==nk){WAAL=wa
     ks.forEach(function(k){var W=WHO[o.who]=WHO[o.who]||{};W[k]=(W[k]||0)+1});if(ks.length<2)return;ks.forEach(function(a){ks.forEach(function(b){if(a===b)return;var L=PAR[a]=PAR[a]||[],x=L.filter(function(y){return y.k===b})[0];if(x)x.n++;else L.push({k:b,n:1})})})});
   Object.keys(PAR).forEach(function(k){PAR[k].sort(function(x,y){return y.n-x.n})});
   var ops={};VO.forEach(function(o){if(o.v&&o.v.op&&o.v.op.length>=5){(ops[o.v.op]=ops[o.v.op]||[]).push(o.h)}});
+  var SEG={};VO.forEach(function(o){if(o.sinfoto||!o.v||o.v.op||o.skipDup)return;var cp=o.cap2||o.cap||'',ci=capInfo(cp);if(!cp||(ci.meses||[]).length>1||ci.multi)return;var key=o.who+'|'+o.ts+'|'+nrm(cp),q=SEG[key];if(!q){SEG[key]=o;return}if(q.v.monto&&o.v.monto&&Math.abs(q.v.monto-o.v.monto)>=1)return;if(!q.v.monto&&o.v.monto){q.skipDup=o.h;SEG[key]=o}else o.skipDup=q.h});
   var BYH={};VO.forEach(function(o){BYH[o.h]=o});
   Object.keys(ops).forEach(function(op){var L=ops[op].map(function(h){return BYH[h]}).filter(Boolean);if(L.length<2)return;
     var N=L.map(function(o){var cap=o.cap2||o.cap||'',g=SG[o.who],al=nombradosM(cap,g);if(!al.length&&o.near)al=nombradosM(cap+' '+o.near,g);return al.map(function(a){return a.k})});
     var all=[];N.forEach(function(x){x.forEach(function(k){if(all.indexOf(k)<0)all.push(k)})});
     var fam=all.length&&all.every(function(k){return k===all[0]||hermanosDe(all[0]).indexOf(k)>=0});
-    if(!fam&&all.length)return;L.sort(function(x,y){return x.ts<y.ts?-1:1});L[0].extraAl=all;L[0].opUnico=1;L.slice(1).forEach(function(o){o.skipDup=L[0].h});ops[op]=[L[0].h]});
+    if(!fam&&all.length)return;L.sort(function(x,y){return x.ts<y.ts?-1:x.ts>y.ts?1:((y.v&&y.v.monto?1:0)-(x.v&&x.v.monto?1:0))});L[0].extraAl=all;L[0].opUnico=1;L.slice(1).forEach(function(o){o.skipDup=L[0].h});ops[op]=[L[0].h]});
   var pagos={},rev=[],exOps={},exK={};
   /* el Excel del colegio como referencia: por número de operación y por fecha+monto */
   var XL=Object.keys(DB.pagos||{}).map(function(k){return DB.pagos[k]}),xop4={},xop={},xfm={},xmax='';
@@ -3762,7 +3764,7 @@ function composeWA(){var nk=ALUMNOS().length;if(!WAAL||WAAL.length!==nk){WAAL=wa
     /* deudas del año pasado (enero y febrero, o el mensaje dice 2025): no son de este Excel */
     var ci0=capInfo([o.cap||'',o.cap2||'',o.near||''].join(' '));if(!ci0.matricula&&(o.ts.slice(0,10)<'2026-03-01'||/2025|ANO PASADO/.test(nrm(cap+' '+(o.near||'')))))return;
     /* el Excel ya tiene un pago de ese alumno por ese monto cerca de esa fecha: es el mismo */
-    var t=Date.parse(o.v.fecha||o.ts.slice(0,10));if(XL.some(function(p){var a=alDe(p);return a&&al.some(function(z){return z.k===a.k})&&Math.abs(p.monto-o.v.monto)<1&&p.fecha&&Math.abs(Date.parse(p.fecha)-t)<=10*864e5}))return;
+    var t=Date.parse(o.v.fecha||o.ts.slice(0,10));if(XL.some(function(p){var a=alDe(p);return a&&al.some(function(z){return z.k===a.k})&&(Math.abs(p.monto-o.v.monto)<1||Math.abs(p.monto-o.v.monto/Math.max(al.length,((DB.dec['vo:'+o.h]||{}).al||[]).length,1))<1)&&p.fecha&&Math.abs(Date.parse(p.fecha)-t)<=10*864e5}))return;
     /* si el Excel ya lo tiene por su propia cuenta (código, fecha o mes), no es huérfano */
     if(enExcel(o,o.v.monto,al.map(function(z){return z.k})))return;
     /* claro y completo (alumno, mes, monto de pensión, código): se cuenta solo; si no, lo confirma una persona */
@@ -3803,7 +3805,9 @@ function composeWA(){var nk=ALUMNOS().length;if(!WAAL||WAAL.length!==nk){WAAL=wa
     if(!o.porExcel){var X2=enExcel(o,monto,alk);if(X2)X2.rows.forEach(function(p){exK[p.k]=1})}
     var fecha=o.v&&o.v.fecha&&Math.abs(new Date(o.v.fecha)-new Date(o.ts.slice(0,10)))/864e5<=45?o.v.fecha:o.ts.slice(0,10),share=r2(monto/alk.length);
     alk.forEach(function(k,i){var a=WAAL.filter(function(z){return z.k===k})[0];if(!a)return;var m=i===alk.length-1?r2(monto-share*(alk.length-1)):share;
-      pagos['wa:'+o.h+'#'+i]={k:'wa:'+o.h+'#'+i,name:a.name,conc:ci.deuda?'Deuda':ci.matricula?'Matrícula':'Pensión',grado:a.grado,monto:m,fecha:fecha,medio:o.efec?'Efectivo':(o.v&&o.v.banco)||'Voucher',op:(o.v&&o.v.op)||'',obs:(ORF[o.h]?'No estaba en el Excel · ':'')+cap,foto:o.h,quien:o.who}});
+      var msig=0;if(ci.sig){var MS=PCFG.matricula||130;msig=m>MS+1?MS:m}
+      if(msig){var ysg=(nrm(cap+' '+(o.near||'')).match(/\b20(2[7-9]|[3-9]\d)\b/)||[])[0]||String(((window.RECREO_ID||{}).anio||2026)+1);pagos['wa:'+o.h+'#'+i+'s']={k:'wa:'+o.h+'#'+i+'s',name:a.name,conc:'Matrícula '+ysg,grado:a.grado,monto:msig,fecha:fecha,medio:o.efec?'Efectivo':(o.v&&o.v.banco)||'Voucher',op:(o.v&&o.v.op)||'',obs:'Adelanto '+ysg+' · '+cap,foto:o.h,quien:o.who};m=r2(m-msig)}
+      if(m>.009)pagos['wa:'+o.h+'#'+i]={k:'wa:'+o.h+'#'+i,name:a.name,conc:ci.deuda?'Deuda':(ci.matricula&&!ci.sig)?'Matrícula':'Pensión',grado:a.grado,monto:m,fecha:fecha,medio:o.efec?'Efectivo':(o.v&&o.v.banco)||'Voucher',op:(o.v&&o.v.op)||'',obs:(ORF[o.h]?'No estaba en el Excel · ':'')+cap,foto:o.h,quien:o.who}});
     if(o.v&&o.v.op)exOps[o.v.op.replace(/^0+/,'')]=1});
   var done=Object.keys(DB.dec).filter(function(k){return k.indexOf('vo:')===0&&DB.vo[k.slice(3)]}).map(function(k){var o=DB.vo[k.slice(3)];return {id:k,tipo:'voucher',lvl:'warn',done:true,v:DB.dec[k].v,titulo:'Voucher de '+fD(o.ts.slice(0,10))+' · '+(o.who||''),h:o.h}});
   return {pagos:pagos,rev:rev.concat(done),exOps:exOps,exK:exK,SG:SG,corte:CORTE,FX:FX}}
@@ -4074,7 +4078,7 @@ function ingresosData(){var A=anio(),por={},n={},L=M.P.filter(function(p){return
 function ingresosHTML(){var D=ingresosData(),u=ultimaFecha(),ult=u?u.slice(0,7):'';if(!D.L.length)return '';
   if(!UI.ing)UI.ing=ult||'all';var sel=UI.ing,mx=0;for(var m=1;m<=12;m++){var k=D.A+'-'+('0'+m).slice(-2);if((D.por[k]||0)>mx)mx=D.por[k]}
   var L=sel==='all'?D.L:D.L.filter(function(p){return p.fecha.slice(0,7)===sel}),tot=r2(L.reduce(function(s,p){return s+p.monto},0));
-  var con={pen:0,mat:0,deu:0,otr:0},ban={};L.forEach(function(p){if(p.tipo==='deuda')con.deu+=p.monto;else if(p.tipo==='otro')con.otr+=p.monto;else{var mt=0;(p.parts||[]).forEach(function(x){if(x[0]===0)mt+=x[1]});con.mat+=mt;con.pen+=p.monto-mt}
+  var con={pen:0,mat:0,deu:0,otr:0,ade:0},ban={};L.forEach(function(p){if(p.tipo==='deuda')con.deu+=p.monto;else if(p.tipo==='otro'&&/\b20(2[7-9]|[3-9]\d)\b/.test(nrm(p.conc)))con.ade+=p.monto;else if(p.tipo==='otro')con.otr+=p.monto;else{var mt=0;(p.parts||[]).forEach(function(x){if(x[0]===0)mt+=x[1]});con.mat+=mt;con.pen+=p.monto-mt}
     var b=String(p.banco||p.medio||'Otro').replace(/\s*app$/i,'').trim()||'Otro';ban[b]=(ban[b]||0)+p.monto});
   var bk=Object.keys(ban).sort(function(a,b){return ban[b]-ban[a]}),top=bk.slice(0,4),resto=bk.slice(4).reduce(function(s,k){return s+ban[k]},0);
   var tit=sel==='all'?'Todo '+D.A:cap1(MESL[+sel.slice(5,7)-1]);
@@ -4082,7 +4086,7 @@ function ingresosHTML(){var D=ingresosData(),u=ultimaFecha(),ult=u?u.slice(0,7):
   return '<div class="card ingc"><div class="ingh"><div><small>Ingresos · '+esc(tit)+'</small><b>'+S(tot)+'</b><em>'+L.length+(L.length===1?' pago':' pagos')+(sel===ult&&u?' · hasta el '+fD(u):'')+'</em></div>'+
     '<div class="ingt"><button type="button" class="chipb'+(sel===ult?' on':'')+'" data-ing="'+ult+'">Último mes</button><button type="button" class="chipb'+(sel==='all'?' on':'')+'" data-ing="all">Todo el año</button><button type="button" class="btn sm" data-verpagos>Ver estos pagos por fecha '+I.ar+'</button></div></div>'+
     '<div class="ibars">'+bars+'</div>'+
-    '<div class="ingd"><div><small>Por concepto</small>'+[['Pensiones',con.pen],['Matrículas',con.mat],['Deudas anteriores',con.deu],['Otros',con.otr]].filter(function(x){return x[1]>.01}).map(function(x){return '<span>'+x[0]+'<b>'+S(r2(x[1]))+'</b></span>'}).join('')+'</div>'+
+    '<div class="ingd"><div><small>Por concepto</small>'+[['Pensiones',con.pen],['Matrículas',con.mat],['Deudas anteriores',con.deu],['Otros',con.otr],['Adelantos próximo año',con.ade]].filter(function(x){return x[1]>.01}).map(function(x){return '<span>'+x[0]+'<b>'+S(r2(x[1]))+'</b></span>'}).join('')+'</div>'+
     '<div><small>Por banco</small>'+top.map(function(b){return '<span>'+esc(b)+'<b>'+S(r2(ban[b]))+'</b></span>'}).join('')+(resto>.01?'<span>Otros<b>'+S(r2(resto))+'</b></span>':'')+'</div></div></div>'}
 function bindIngresos(){var vp=document.querySelector('[data-verpagos]');if(vp)vp.onclick=function(){UI.lista=true;UI.cur=null;UI.sal=null;refSide();pane();document.getElementById('pane').scrollIntoView({behavior:'smooth',block:'start'})};
   document.querySelectorAll('[data-ing]').forEach(function(b){b.onclick=function(){if(!b.dataset.ing)return;UI.ing=b.dataset.ing;var c=document.querySelector('.ingc');if(c){var t=document.createElement('div');t.innerHTML=ingresosHTML();c.replaceWith(t.firstChild);bindIngresos();if(UI.lista&&!UI.cur)pane()}}})}
@@ -4479,7 +4483,7 @@ function masOpciones(){var d=document.getElementById('dlg'),L=loaded(),corte=com
 document.getElementById('schoolBtn').onclick=masOpciones;document.getElementById('moreBtn').onclick=masOpciones;
 window.addEventListener('scroll',function(){document.getElementById('top').classList.toggle('sc',window.scrollY>4)});
 V('<p class="muted" style="padding:40px 0">Abriendo…</p>');RecreoVault.ready.then(function(){return load()}).then(function(){recalc();if(loaded())UI.step=openRev().length?1:2;render();if(RecreoVault.legacy)saveNow();cifrarFotosViejas();window.__recreoPagosListo=1});
-window.__recreoPagos={listo:function(){return !!window.__recreoPagosListo},readFiles:readFiles,datos:function(){return DB},verFoto:function(h){return verFoto(h)},foto:function(h){return idbGet0(h).then(function(b){return b?RecreoVault.decBlob(b):null})},ponerFoto:function(h,b){return idbPut(h,b)},pagosFinales:function(){return M&&M.PF||null},ocupado:function(){return !!LOTE||COLA.length>0},corte:function(){try{return ultimaFecha()}catch(e){return ''}},deudas:function(){if(!M)return null;var m=mesActual(),N=['Matrícula'].concat(MESC);tablero(M,m);var L=vigentes(M).map(function(a){var me=[];for(var j=0;j<=m+1;j++)if(!a.na[j]&&a.val[j]-a.paid[j]>.01)me.push(N[j]);return {titular_dni:String(a.dni||''),alumno:a.name,grado:a.grado,debe:a.debe,meses:me}});tablero(M,UI.mes==null?m:UI.mes);return L}};
+window.__recreoPagos={listo:function(){return !!window.__recreoPagosListo},readFiles:readFiles,datos:function(){return DB},verFoto:function(h){return verFoto(h)},foto:function(h){return idbGet0(h).then(function(b){return b?RecreoVault.decBlob(b):null})},ponerFoto:function(h,b){return idbPut(h,b)},pagosFinales:function(){return M&&M.PF||null},recalcular:function(){recalc();render()},ocupado:function(){return !!LOTE||COLA.length>0},corte:function(){try{return ultimaFecha()}catch(e){return ''}},deudas:function(){if(!M)return null;var m=mesActual(),N=['Matrícula'].concat(MESC);tablero(M,m);var L=vigentes(M).map(function(a){var me=[];for(var j=0;j<=m+1;j++)if(!a.na[j]&&a.val[j]-a.paid[j]>.01)me.push(N[j]);return {titular_dni:String(a.dni||''),alumno:a.name,grado:a.grado,debe:a.debe,meses:me}});tablero(M,UI.mes==null?m:UI.mes);return L}};
 })();
 </script>
 <script>
