@@ -21,6 +21,7 @@ header{display:flex;align-items:center;justify-content:space-between;gap:16px;ma
 .top{display:flex;gap:10px;align-items:center}
 .chip{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 18px;font-weight:600;font-size:15px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;min-height:46px}
 .chip:hover{border-color:var(--ink)}
+.chip{white-space:nowrap;flex:none}.chip .crt{display:none}
 .chip.oscuro{background:var(--ink);color:#fff;border-color:var(--ink)}
 main{flex:1}
 h1{font:800 clamp(34px,5vw,54px)/1.04 var(--H);letter-spacing:-.02em;margin:0}
@@ -121,6 +122,7 @@ header{animation:aparece .5s ease both}
 [hidden]{display:none!important}
 @media(max-width:820px){.entrar{grid-template-columns:1fr;gap:28px}.apps{grid-template-columns:1fr}.app{min-height:240px}.extras{grid-template-columns:1fr}header{margin-bottom:28px}}
 @media(max-width:480px){.wrap{padding:20px 16px 36px}.card{padding:24px}.app{padding:26px}.logo{font-size:26px}.chip{padding:9px 14px;font-size:14px}}
+@media(max-width:400px){.chip .lrg{display:none}.chip .crt{display:inline}.chip{padding:8px 12px}}
 </style>
 </head>
 <body>
@@ -128,7 +130,7 @@ header{animation:aparece .5s ease both}
 <header>
   <div class="logo"><span class="lg" aria-hidden="true"><i></i><i></i><i></i><i></i></span>Recreo</div>
   <div class="top" id="barra" hidden>
-    <button class="chip" type="button" id="otro" hidden>Cambiar de colegio</button>
+    <button class="chip" type="button" id="otro" hidden><span class="lrg">Cambiar de colegio</span><span class="crt">Cambiar</span></button>
     <button class="chip oscuro" type="button" data-salir>Salir</button>
   </div>
 </header>
@@ -223,7 +225,7 @@ function apps(c){var st=estado();$('cNom').textContent=c.nombre;
   $('aPag').onclick=function(e){e.preventDefault();abrir(c,'pagos')};$('aLib').onclick=function(e){e.preventDefault();abrir(c,'libretas')};
   $('otro').hidden=st.colegios.length<2;ver('vApps')}
 function elegir(){var st=estado();$('lista').innerHTML='';
-  st.colegios.forEach(function(c){var b=document.createElement('button');b.type='button';b.innerHTML='<span></span><span aria-hidden="true">→</span>';b.firstChild.textContent=c.nombre+(c.demo?' · demo':'');
+  st.colegios.forEach(function(c){var b=document.createElement('button');b.type='button';b.innerHTML='<span></span><span aria-hidden="true">→</span>';b.firstChild.textContent=c.nombre+(c.demo&&!/demo/i.test(c.nombre)?' · demo':'');
     b.onclick=function(){st.actual=c.carpeta;ss(K,JSON.stringify(st));apps(c)};$('lista').appendChild(b)});$('otro').hidden=true;ver('vElegir')}
 function mostrar(){var st=estado();if(!st||!st.colegios||!st.colegios.length)return ver('vEntrar');
   var c=st.colegios.filter(function(x){return x.carpeta===st.actual})[0]||(st.colegios.length===1?st.colegios[0]:null);c?apps(c):elegir()}

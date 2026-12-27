@@ -4594,5 +4594,54 @@ function iniciar(){var st=document.createElement('style');st.textContent=css;doc
 })();
 
 </script>
+<script>
+/* Recreo · ajustes para celular (Pagos y Libretas)
+   - Los pasos quedan fijos bajo la barra de arriba al bajar por la pantalla.
+   - Ningún texto se sale de su píldora: avisos y botones redondeados no se parten ni se desbordan.
+   - Fotos de vouchers más chicas en la lista de pagos, para que el texto respire.
+   - En Libretas, botón «Ampliar libreta» para leer la vista previa en pantallas chicas.
+   - El botón de Seguridad pasa a ser un ícono que no tapa el contenido. */
+(function(){
+  var css=
+  /* avisos: ancho según su texto, sin partirse por la mitad de la pantalla */
+  '.toast,#rvT,#rnT,#rbT{width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center}'+
+  /* píldoras: el texto no se parte ni se sale */
+  'nav.steps button,.btn,.chip,.gtab,.pill,.tag,.org,.dudb,.foto-b,#rvBtn,#rnBtn{white-space:nowrap}'+
+  '@media (max-width:700px){'+
+    '.toast,#rvT,#rnT,#rbT{border-radius:18px;line-height:1.35;white-space:normal}'+
+    'nav.steps{position:sticky;top:var(--rmHdr,62px);z-index:29;margin-left:-6px;margin-right:-6px;padding:6px;border-radius:18px;background:rgba(242,238,229,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}'+
+    'body{padding-bottom:72px}'+
+    '#rvBtn{font-size:0!important;width:44px;height:44px;padding:0!important;left:10px!important;bottom:10px!important;display:grid;place-items:center}'+
+    '#rvBtn::before{content:"🔒";font-size:18px}'+
+    '.prow{gap:10px;padding:8px}.pfoto{width:64px;min-height:64px}'+
+  '}'+
+  '@media (max-width:380px){.btn,.gtab{font-size:14px}}'+
+  '.rmZoom{display:none;align-items:center;gap:8px;margin:0 0 10px;border:1.5px solid var(--line,#DFD9CC);background:#fff;border-radius:999px;padding:8px 14px;font:600 14px Figtree,system-ui,sans-serif;color:#141414;cursor:pointer;white-space:nowrap}'+
+  '@media (max-width:700px){.rmZoom{display:inline-flex}}'+
+  '.stage.rmAmp{overflow-x:auto;-webkit-overflow-scrolling:touch}'+
+  '@media print{.rmZoom{display:none!important}}';
+  var st=document.createElement('style');st.id='rmCss';st.textContent=css;document.head.appendChild(st);
+
+  /* alto real de la barra de arriba, para que los pasos queden justo debajo */
+  function alto(){var h=document.querySelector('header.top');if(h)document.documentElement.style.setProperty('--rmHdr',h.offsetHeight+'px')}
+
+  /* Libretas: ampliar la vista previa */
+  var AMP=false;
+  function ampliar(){var h=document.getElementById('holder');if(!h||!AMP)return;var l=h.firstElementChild;if(!l)return;
+    var s=Math.min(1,Math.max(.8,(innerWidth*1.9)/l.offsetWidth));h.style.width=(l.offsetWidth*s)+'px';h.style.height=(l.offsetHeight*s)+'px';l.style.transform='scale('+s+')'}
+  function boton(){var h=document.getElementById('holder');if(!h)return;var stg=h.parentNode;if(!stg||!stg.parentNode)return;
+    stg.classList.toggle('rmAmp',AMP);
+    var b=document.getElementById('rmZoom');
+    if(!b||b.nextElementSibling!==stg){if(b)b.remove();b=document.createElement('button');b.type='button';b.id='rmZoom';b.className='rmZoom';
+      b.onclick=function(){AMP=!AMP;b.textContent=AMP?'↙ Ver completa':'🔍 Ampliar libreta';if(AMP){stg.classList.add('rmAmp');ampliar()}else{stg.classList.remove('rmAmp');stg.scrollLeft=0;window.dispatchEvent(new Event('resize'))}};
+      stg.parentNode.insertBefore(b,stg)}
+    b.textContent=AMP?'↙ Ver completa':'🔍 Ampliar libreta';if(AMP)ampliar()}
+  var pend;function revisar(){clearTimeout(pend);pend=setTimeout(function(){alto();boton()},60)}
+  window.addEventListener('resize',function(){alto();if(AMP)setTimeout(ampliar,160)});
+  function iniciar(){alto();revisar();new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var t=ms[i].target;if(t.id==='rmZoom'||(t.closest&&t.closest('#holder')))continue;revisar();return}}).observe(document.body,{childList:true,subtree:true})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',iniciar);else iniciar();
+})();
+
+</script>
 </body>
 </html>
