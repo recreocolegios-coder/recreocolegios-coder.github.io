@@ -119,6 +119,9 @@ header{animation:aparece .5s ease both}
 .ex a:hover{border-color:var(--ink);gap:12px}
 @media(max-width:820px){.extras2{grid-template-columns:1fr;padding:0 20px 22px}.mas2>button{padding:22px 22px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+dialog{border:1px solid var(--line);border-radius:24px;padding:28px;max-width:460px;width:calc(100% - 32px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:rgba(20,20,20,.45)}
+dialog p{margin:10px 0 0;color:var(--ink2);overflow-wrap:anywhere}dialog .chip{width:100%;justify-content:center;margin-top:10px}
 [hidden]{display:none!important}
 @media(max-width:820px){.entrar{grid-template-columns:1fr;gap:28px}.apps{grid-template-columns:1fr}.app{min-height:240px}.extras{grid-template-columns:1fr}header{margin-bottom:28px}}
 @media(max-width:480px){.wrap{padding:20px 16px 36px}.card{padding:24px}.app{padding:26px}.logo{font-size:26px}.chip{padding:9px 14px;font-size:14px}}
@@ -202,6 +205,9 @@ header{animation:aparece .5s ease both}
 
 <footer>Recreo · <a href="https://wa.me/51943140847" target="_blank" rel="noopener">WhatsApp 943 140 847</a> · recreo.colegios@gmail.com</footer>
 </div>
+<dialog id="dlg" aria-labelledby="dT"><form method="dialog"><h2 id="dT"></h2><p id="dP"></p>
+  <p>Si alguien dejó cambios sin guardar en la nube, esos cambios se pierden. Cierre las otras pestañas de Recreo.</p>
+  <button class="btn" value="si">Continuar</button><button class="chip" value="no">Cancelar</button></form></dialog>
 <script>
 (function(){
 'use strict';
@@ -214,10 +220,42 @@ function api(ruta,cuerpo,token){var h={apikey:NUBE.publicable,'Content-Type':'ap
 function ver(id){['vEntrar','vElegir','vApps'].forEach(function(v){$(v).hidden=v!==id});$('barra').hidden=id==='vEntrar';window.scrollTo(0,0)}
 function estado(){try{return JSON.parse(ss(K)||'null')}catch(e){return null}}
 function ruta(c,app){return '../'+encodeURIComponent(c.carpeta)+'/'+app+'.html'}
-function abrir(c,app){
-  /* pase de un solo uso para que la app entre sin pedir otra vez la contraseña (vence en 2 minutos) */
-  if(clave)ss('recreo-pase',JSON.stringify({u:estado().correo,p:clave,t:Date.now()}));
+/* ---------- entrar una sola vez ----------
+   Pagos y Libretas guardan en este navegador una copia cifrada ("bóveda") que se abre con la contraseña del
+   usuario que la creó. Si después entra otro usuario, o cambió su contraseña, la app pedía la contraseña
+   anterior. Aquí se revisa antes de abrir, y si no corresponde se vuelve a traer todo de la nube. */
+var pendiente=null, abriendo=false, listas=null;
+function ls(k){try{return localStorage.getItem(k)}catch(e){return null}}
+function boveda(c){try{var m=JSON.parse(ls('recreo-boveda-'+c.carpeta)||'null');return m&&m.v===1&&m.pw&&m.rec?m:null}catch(e){return null}}
+/* ¿esta pestaña ya abrió la copia de ese colegio? */
+function abierta(c){try{var o=JSON.parse(ss('recreo-llave-recreo-boveda-'+c.carpeta)||'null'),m=boveda(c);return !!(o&&m&&o.id===m.id)}catch(e){return false}}
+function ub(t){var b=atob(t),u=new Uint8Array(b.length);for(var i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
+function abreCon(slot,p){var S=window.crypto&&crypto.subtle;if(!S)return Promise.resolve(null);
+  return S.importKey('raw',new TextEncoder().encode(p),'PBKDF2',false,['deriveKey']).then(function(k){
+    return S.deriveKey({name:'PBKDF2',salt:ub(slot.salt),iterations:slot.it,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['unwrapKey'])}).then(function(k){
+    return S.unwrapKey('raw',ub(slot.w),k,{name:'AES-GCM',iv:ub(slot.iv)},{name:'AES-GCM',length:256},true,['encrypt','decrypt'])}).then(function(k){return S.exportKey('raw',k)}).then(function(r){return btoa(String.fromCharCode.apply(null,new Uint8Array(r)))},function(){return null})}
+/* al entrar se abren las copias de todos sus colegios, para cambiar de uno a otro sin escribir la contraseña */
+function preparar(){var p=clave;return Promise.all(estado().colegios.map(function(c){var m=boveda(c);if(!m||!m.nube||abierta(c))return;
+  return abreCon(m.pw,p).then(function(k){if(k&&clave===p)ss('recreo-llave-recreo-boveda-'+c.carpeta,JSON.stringify({id:m.id,k:k}))})}))}
+/* borra solo la copia local de ese colegio; la licencia y los demás colegios no se tocan */
+function limpiar(c){var x='-'+c.carpeta;
+  ['recreo-boveda'+x,'recreo-boveda'+x+'-local','recreo-pagos-v2'+x,'recreo-libretas-v2'+x,'recreo-bot'+x,'recreo-avisos'+x,'recreo-nube'+x].forEach(function(k){try{localStorage.removeItem(k)}catch(e){}});
+  ss('recreo-llave-recreo-boveda'+x,null);
+  return Promise.all(['recreo-pagos-fotos'+x,'recreo-libretas'+x].map(function(n){return new Promise(function(ok){try{var q=indexedDB.deleteDatabase(n);q.onsuccess=q.onerror=q.onblocked=function(){ok()}}catch(e){ok()}})}))}
+function preguntar(c,m){return new Promise(function(ok){var d=$('dlg'),yo=estado().correo||'',otro=(m.nube&&m.nube.correo)||'',mismo=otro.toLowerCase()===yo.toLowerCase();
+  $('dT').textContent=mismo?'Su contraseña cambió':'Este navegador tenía otro usuario';
+  $('dP').textContent=(mismo?'La copia de '+c.nombre+' en este navegador usa su contraseña anterior.':'La copia de '+c.nombre+' en este navegador es de '+otro+'.')+' Al continuar se reemplaza por los datos guardados en la nube.';
+  d.returnValue='';d.onclose=function(){ok(d.returnValue==='si')};d.showModal()})}
+function ir(c,app){ss('recreo-pase',clave?JSON.stringify({u:estado().correo,p:clave,t:Date.now()}):null);
   ss('recreo-inicio',location.href.split('#')[0]);location.href=ruta(c,app)}
+function pedirClave(c,app){pendiente=app?{c:c.carpeta,app:app}:null;$('u').value=(estado()||{}).correo||'';ver('vEntrar');$('e').textContent='Por seguridad, escriba su contraseña otra vez.';$('p').focus()}
+function abrir(c,app){if(abriendo)return;
+  if(abierta(c))return ir(c,app);
+  if(!clave)return pedirClave(c,app);
+  var m=boveda(c);if(!m||!m.nube)return ir(c,app);
+  abriendo=true;var b=$(app==='pagos'?'aPag':'aLib').querySelector('.abrir'),antes=b.innerHTML;b.textContent='Abriendo…';
+  (listas||Promise.resolve()).then(function(){if(abierta(c)||!(window.crypto&&crypto.subtle))return true;return preguntar(c,m).then(function(x){return x?limpiar(c).then(function(){return true}):false})})
+    .then(function(x){if(x)ir(c,app)}).then(function(){abriendo=false;b.innerHTML=antes},function(){abriendo=false;b.innerHTML=antes})}
 function apps(c){var st=estado();$('cNom').textContent=c.nombre;
   if(c.demo){var t=document.createElement('span');t.className='tag';t.textContent='DEMO';$('cNom').appendChild(t)}
   $('cSub').textContent=c.demo?'Datos inventados para mostrar cómo funciona. ¿Con qué empezamos?':'¿Con qué trabajamos hoy?';
@@ -228,6 +266,9 @@ function elegir(){var st=estado();$('lista').innerHTML='';
   st.colegios.forEach(function(c){var b=document.createElement('button');b.type='button';b.innerHTML='<span></span><span aria-hidden="true">→</span>';b.firstChild.textContent=c.nombre+(c.demo&&!/demo/i.test(c.nombre)?' · demo':'');
     b.onclick=function(){st.actual=c.carpeta;ss(K,JSON.stringify(st));apps(c)};$('lista').appendChild(b)});$('otro').hidden=true;ver('vElegir')}
 function mostrar(){var st=estado();if(!st||!st.colegios||!st.colegios.length)return ver('vEntrar');
+  /* al recargar se olvida la contraseña: si ningún colegio quedó abierto, se pide aquí y no dentro de la app */
+  if(!clave&&!st.colegios.some(abierta))return pedirClave();
+  if(pendiente){var q=pendiente,k=st.colegios.filter(function(x){return x.carpeta===q.c})[0];pendiente=null;if(k){st.actual=k.carpeta;ss(K,JSON.stringify(st));apps(k);return abrir(k,q.app)}}
   var c=st.colegios.filter(function(x){return x.carpeta===st.actual})[0]||(st.colegios.length===1?st.colegios[0]:null);c?apps(c):elegir()}
 $('f').addEventListener('submit',function(ev){ev.preventDefault();var u=$('u').value.trim(),p=$('p').value;$('e').textContent='';
   if(!u||!p){$('e').textContent='Escriba su correo y su contraseña.';return}
@@ -238,10 +279,10 @@ $('f').addEventListener('submit',function(ev){ev.preventDefault();var u=$('u').v
       if(!L.length)throw new Error('Su usuario todavía no tiene un colegio asignado. Escríbanos al WhatsApp 943 140 847.');
       clave=p;$('p').value='';
       ss(K,JSON.stringify({correo:(j.user&&j.user.email)||u,colegios:L.map(function(c){return {nombre:c.nombre,carpeta:c.carpeta,demo:/^demo/.test(c.carpeta)}})}));
-      mostrar()})})
+      listas=preparar();mostrar()})})
   .catch(function(e){$('e').textContent=/invalid|credentials|400/i.test(e.message)?'El correo o la contraseña no son correctos.':(/fetch|network/i.test(e.message)?'No hay conexión a internet.':e.message)})
   .then(function(){$('ok').disabled=false;$('ok').textContent='Entrar'})});
-document.querySelectorAll('[data-salir]').forEach(function(b){b.onclick=function(){clave=null;
+document.querySelectorAll('[data-salir]').forEach(function(b){b.onclick=function(){clave=null;pendiente=null;
   try{Object.keys(sessionStorage).forEach(function(k){if(/^recreo-/.test(k))sessionStorage.removeItem(k)})}catch(e){}ver('vEntrar');$('u').focus()}});
 $('otro').onclick=elegir;
 $('masBtn').onclick=function(){var o=$('mas').classList.toggle('open');this.setAttribute('aria-expanded',o?'true':'false')};
