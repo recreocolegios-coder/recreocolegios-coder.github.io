@@ -70,7 +70,6 @@ li.si .mk span{background:var(--green);border-color:var(--green)}li.si .mk svg{o
 <section id="vL" hidden>
   <h1>Colegios por contactar</h1>
   <div class="av"><span id="av1"></span><span id="av2"></span></div><div class="bar"><i id="bar"></i></div>
-  <div class="seg" id="sG" role="group" aria-label="Grupo"></div>
   <div class="seg" id="sE" role="group" aria-label="Estado"></div>
   <div class="fil">
     <input id="q" type="search" placeholder="Buscar colegio, director o dirección" aria-label="Buscar">
@@ -117,7 +116,7 @@ function nodo(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=nu
 function enlace(t,h,nueva){var a=nodo('a','',t);a.href=h;if(nueva){a.target='_blank';a.rel='noopener noreferrer'}return a}
 function fecha(s){return new Date(s).toLocaleString('es-PE',{day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit'})}
 function pinta(nuevo){if(nuevo){ver=60;quedan={}}
-  seg('sG',[['100','Primeros 100'],['todos','Todos']],G,function(v){G=v});seg('sE',[['pend','Pendientes'],['si','Contactados'],['x','Ambos']],E,function(v){E=v});
+  seg('sE',[['pend','Pendientes'],['si','Contactados'],['x','Ambos']],E,function(v){E=v});
   $('r').hidden=G!=='100';$('d').style.gridColumn=G==='100'?'':'1/-1';
   var B=T.filter(function(c){return (G!=='100'||c.turno!=null)&&(G!=='100'||!$('r').value||c.responsable===$('r').value)&&(!$('d').value||c.distrito===$('d').value)});
   var h=B.filter(function(c){return c.contactado}).length;$('av1').textContent=h.toLocaleString('es-PE')+' de '+B.length.toLocaleString('es-PE')+' contactados';$('av2').textContent=B.length?Math.round(h/B.length*100)+'%':'';$('bar').style.width=(B.length?h/B.length*100:0)+'%';
