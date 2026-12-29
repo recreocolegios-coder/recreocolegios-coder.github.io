@@ -1689,6 +1689,7 @@ function readFiles(files){files=[].slice.call(files);toast(files.length>1?'Leyen
         ask('¿De qué '+per()+' es este consolidado?',list.length>1?esc(x.f.name):'',bs);return}
       list.forEach(function(x){var s={};x.info.bims.forEach(function(b){s[b]=1});if(x.bim)s[x.bim]=1;x.all=Object.keys(s).map(Number)});
       var all=uniq([].concat.apply([],list.map(function(x){return x.all}))).sort();
+      if(!DB.loaded&&!readFiles._ok&&!window.__rtBloqueo&&all.some(function(b){return b>1})){ask('No hay '+per()+'s anteriores en esta pantalla','Si ya subió los anteriores, recargue la página para traerlos de la nube antes de subir este archivo. Si sube este solo, la libreta saldrá sin los '+per()+'s anteriores.',[{t:'Recargar la página',fn:function(){location.reload()}},{t:'Subir solo este',sec:true,fn:function(){readFiles._ok=1;readFiles(files)}},{t:'Cancelar',sec:true}]);return}readFiles._ok=0;
       /* 2) un solo aviso si algún bimestre ya estaba cargado */
       var dup=DB.loaded&&!DB.demo?all.filter(hasBim):[],fresh=all.filter(function(b){return dup.indexOf(b)<0});
       function run(only){if(DB.demo){var keep=DB.cfg;DB=freshDB(true);if(!DB.id&&!keep.demoCfg)DB.cfg=keep}
@@ -1851,12 +1852,12 @@ function cap(s){s=String(s).toLowerCase();return s.replace(/(^|\s)(\S)/g,functio
 
 /* ---------- editor de nota: letra y/o número, con vista previa ---------- */
 function rango(l){var e=escala();return l==='AD'?e.AD+' a 20':l==='A'?e.A+' a '+(e.AD-1):l==='B'?e.B+' a '+(e.A-1):l==='C'?'0 a '+(e.B-1):'0 a 20'}
-function edHTML(l,n){var m=mode();return '<div class="ned">'+(m!=='N'?'<div class="seg">'+LET.map(function(L){return '<button type="button" class="v-'+L+'" aria-pressed="'+(l===L)+'" data-l="'+L+'">'+L+'</button>'}).join('')+'</div>':'')+
+function edHTML(l,n){var m=mode();return '<div class="ned">'+(m!=='N'?'<div class="seg">'+LET.concat(['EXO']).map(function(L){return '<button type="button" class="v-'+L+'" aria-pressed="'+(l===L)+'" data-l="'+L+'"'+(L==='EXO'?' title="Exonerado" style="min-width:58px"':'')+'>'+L+'</button>'}).join('')+'</div>':'')+
   (m!=='L'?'<input class="numin" type="number" min="0" max="20" inputmode="numeric" aria-label="Nota de 0 a 20" placeholder="'+rango(l)+'" value="'+(n!=null?n:'')+'"><button class="btn sm ned-ok" type="button"'+(l?'':' disabled')+'>Guardar'+(l?' '+esc(fmtV(l,n)):'')+'</button>':'')+'</div>'}
 function bindNed(root,l,n,onSave){var st={l:l||null,n:n!=null?n:null},m=mode(),inp=root.querySelector('.numin'),ok=root.querySelector('.ned-ok');
   function ui(){root.querySelectorAll('[data-l]').forEach(function(b){b.setAttribute('aria-pressed',b.dataset.l===st.l)});if(inp){inp.placeholder=rango(st.l);if(document.activeElement!==inp)inp.value=st.n!=null?st.n:''}
     if(ok){ok.disabled=!st.l;ok.textContent='Guardar'+(st.l?' '+fmtV(st.l,st.n):'')}}
-  root.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){st.l=b.dataset.l;if(st.n!=null&&letterOf(st.n)!==st.l)st.n=null;ui();if(m==='L')onSave(st.l,null);else if(inp)inp.focus()}});
+  root.querySelectorAll('[data-l]').forEach(function(b){b.onclick=function(){st.l=b.dataset.l;if(st.l==='EXO'){st.n=null;ui();onSave('EXO',null);return}if(st.n!=null&&letterOf(st.n)!==st.l)st.n=null;ui();if(m==='L')onSave(st.l,null);else if(inp)inp.focus()}});
   if(inp){inp.oninput=function(){var v=numOf(inp.value);if(v!=null){st.n=v;st.l=letterOf(v)}else st.n=null;ui()};inp.onkeydown=function(e){if(e.key==='Enter'&&st.l){e.preventDefault();onSave(st.l,st.n)}}}
   if(ok)ok.onclick=function(){if(st.l)onSave(st.l,st.n)};ui()}
 
