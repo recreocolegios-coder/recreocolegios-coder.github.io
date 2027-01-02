@@ -2381,7 +2381,7 @@ function build(D,cfg){
   SB.forEach(function(b){var mo=+b.fecha.slice(5,7);
     var dd=dec['bol:'+b.num];if(dd&&dd.v==='excl')return;
     var bd=b.dni||b._dni;var f=dd&&F[dd.v]?F[dd.v]:(bd?dniFam[bd]:null);
-    if((mo===1||mo===2)&&Math.abs(b.total-MAT)>.01){var pl=f?pool[f.k]||0:0;if(pl>=b.total-.01){pool[f.k]=pl-b.total}else{anterior.push(b);return}}
+    if((mo===1||mo===2)&&b.fecha.slice(0,4)===String(((typeof window!=='undefined'&&window.RECREO_ID)||{}).anio||2026)&&Math.abs(b.total-MAT)>.01){var pl=f?pool[f.k]||0:0;if(pl>=b.total-.01){pool[f.k]=pl-b.total}else{anterior.push(b);return}}
     if(f){f.bol.push(b);return}
     var key=bd||('N:'+nrm(b.rec));(sueltas[key]=sueltas[key]||{dni:bd,rec:b.rec,bol:[]}).bol.push(b)});
   Object.keys(sueltas).forEach(function(k){var x=sueltas[k],t=x.bol.reduce(function(s,b){return s+b.total},0),rt=toks(x.rec),best=null,bs=0;
@@ -2398,6 +2398,7 @@ function build(D,cfg){
     /* boleta por boleta, en cascada: así cada cuota sabe qué boleta la cubre */
     var BL=f.bol.slice().sort(function(x,y){return (x.fecha||'')<(y.fecha||'')?-1:(x.fecha||'')>(y.fecha||'')?1:0}).map(function(b){return {b:b,r:b.total}});
     function asig(q,lim){BL.forEach(function(x){var l=lim();if(l<=.001||x.r<=.001)return;var t=Math.min(l,x.r);x.r=r2(x.r-t);q.sun=r2(q.sun+t);(q.bols=q.bols||[]).push({num:x.b.num,fecha:x.b.fecha,t:r2(t),total:x.b.total})})}
+    Q.forEach(function(q){asig(q,function(){var d=q.i>=0?(q.a.dec||'').charAt(q.i):'';return d==='1'||d==='p'?0:q.paid-q.sun})});
     Q.forEach(function(q){asig(q,function(){return q.paid-q.sun})});
     Q.forEach(function(q){asig(q,function(){return q.val-q.sun})});
     var e=r2(BL.reduce(function(s,x){return s+x.r},0));f.demas=e;
