@@ -2316,6 +2316,9 @@ function limpio(s){return String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').
 
 /* D = {pagos:{k:pago}, sunat:{num:boleta}, periodos:[ym], dec:{}, tit:{alumnoK:{dni,tit}}, camino:[...]}
    cfg = {pension, matricula, alumnos:[{n,g,dni,tit,est,desde}]} */
+function mesesDe(p){var c=nrm(p.conc||'').replace(/^SETIEMBRE$/,'SEPTIEMBRE'),R=[];if(/^MATRICULA$/.test(c))return [0];var mx=MESC.map(function(x){return nrm(x)}).indexOf(c);if(mx>=0)return [mx+1];
+  if(/ANO COMPLETO|DEUDA/.test(c))return [];var s=' '+nrm(p.obs||'')+' ';if(/ (DE|DESDE) (MARZO|ABRIL|MAYO|JUNIO|JULIO|AGOSTO|SEPTIEMBRE|SETIEMBRE|OCTUBRE|NOVIEMBRE) (A|HASTA) /.test(s))return [];
+  if(/MATRICULA/.test(s)&&!/\b20(2[7-9]|[3-9]\d)\b/.test(s))R.push(0);s.split(' ').forEach(function(w){var m=WA_MES[w];if(m&&w.length>=4&&m>=3&&R.indexOf(m-2)<0)R.push(m-2)});return R}
 function build(D,cfg){
   var PEN=cfg.pension||300,MAT=cfg.matricula||130,dec=D.dec||{},tit=D.tit||{};
   var AL=[],byK={};(cfg.alumnos||[]).forEach(function(x,i){var a={k:nrm(x.n),name:x.n,grado:x.g||'',est:x.est||'ACTIVO',desde:x.desde||0,dec:x.dec||'',orden:i,tk:toks(x.n),pagos:[],otros:[]};
@@ -2351,9 +2354,10 @@ function build(D,cfg){
     a.cobrado=a.pagos.reduce(function(s,p){return s+p.monto},0);var ci=0;
     /* pagos que el colegio marcó como «su matrícula, aparte»: se quedan enteros en la matrícula y no pasan a las pensiones */
     var MX=D.matx||{},pmx=a.pagos.filter(function(p){return MX[p.k]});if(pmx.length){var tmx=r2(pmx.reduce(function(s,p){return s+p.monto},0));val[0]=tmx;a.paid[0]=tmx;pmx.forEach(function(p){p.cubre=[0];p.parts=[[0,p.monto,true,0]];p.sobra=0;p.matx=1})}
-    a.pagos.slice().sort(function(x,y){return x.fecha<y.fecha?-1:1}).forEach(function(p){if(p.matx&&MX[p.k])return;var m=p.monto;p.cubre=[];p.parts=[];
-      while(m>.001&&ci<11){if(a.na[ci]){ci++;continue}var t=Math.min(val[ci]-a.paid[ci],m);if(t>0){a.paid[ci]=r2(a.paid[ci]+t);m=r2(m-t);if(p.cubre.indexOf(ci)<0)p.cubre.push(ci);p.parts.push([ci,r2(t),a.paid[ci]>=val[ci]-.001,r2(val[ci]-a.paid[ci])])}if(a.paid[ci]>=val[ci]-.001)ci++}
-      p.sobra=m});
+    var PS=a.pagos.slice().sort(function(x,y){return x.fecha<y.fecha?-1:1});
+      function pon(p,c,m){var t=Math.min(val[c]-a.paid[c],m);if(t>0){a.paid[c]=r2(a.paid[c]+t);m=r2(m-t);if(p.cubre.indexOf(c)<0)p.cubre.push(c);p.parts.push([c,r2(t),a.paid[c]>=val[c]-.001,r2(val[c]-a.paid[c])])}return m}
+      PS.forEach(function(p){if(p.matx&&MX[p.k])return;p.cubre=[];p.parts=[];p._m=p.monto;p.tg=mesesDe(p);p.tg.forEach(function(c){if(p._m>.001&&!a.na[c])p._m=pon(p,c,p._m)})});
+      PS.forEach(function(p){if(p.matx&&MX[p.k])return;var m=p._m;for(var c=0;c<11&&m>.001;c++){if(a.na[c])continue;m=pon(p,c,m)}p.sobra=m;p.parts.sort(function(x,y){return x[0]-y[0]});p.cubre.sort(function(x,y){return x-y})});
     a.saldo=r2(a.pagos.reduce(function(s,p){return s+(p.sobra||0)},0));
     if(a.est==='RETIRADO'){var last=0;for(var j=0;j<11;j++)if(a.paid[j]>0)last=j;for(var j2=last+1;j2<11;j2++)a.na[j2]=true}
     a.otrosT=a.otros.reduce(function(s,p){return s+p.monto},0)});
